@@ -3,12 +3,10 @@
 Two hands-on projects from our Engineering Exploration course:
 
 1. **Electric Diya** – a flameless, hand-decorated diya lit by an LED.
-2. **AI Paper & Plastic Sorter** – a camera and AI model that recognises paper and plastic, and a servo that tilts a tray so each piece slides into the right bin.
+2. **AI Paper & Plastic Sorter** – a camera and an AI model that recognise paper and plastic, and a servo that tilts a tray so each piece slides into the right bin.
 
-| | |
-|---|---|
-| **Mentor** | Mrs. M. S. Patil |
-| **Team** | Himanshu Durge, Suhrud Bhave, Aditya Rahirkar, Indrayani Sawant |
+**Mentor:** Mrs. M. S. Patil
+**Team:** Himanshu Durge, Suhrud Bhave, Aditya Rahirkar, Indrayani Sawant
 
 ---
 
@@ -16,16 +14,11 @@ Two hands-on projects from our Engineering Exploration course:
 - [Project 1: Electric Diya](#project-1-electric-diya)
 - [Project 2: AI Paper & Plastic Sorter](#project-2-ai-paper--plastic-sorter)
 - [Videos](#videos)
-- [Repository structure](#repository-structure)
 - [Team](#team)
 
 ---
 
 # Project 1: Electric Diya
-
-<p align="center">
-  <img src="images/electric-diya.jpg" alt="Our electric diya with painted frogs, mushrooms and a snail around a glowing LED" width="320">
-</p>
 
 ## What it is
 A safe, flameless diya. A small LED sits in the orange diya cup and glows like a flame, so it can be used indoors without oil, fire or smoke. The base is shaped like a green leaf and decorated by hand with two frogs, a big red mushroom "umbrella", a small mushroom, a snail and a flower.
@@ -60,8 +53,7 @@ A 9 V battery gives much more voltage than an LED can take, so too much current 
 R = (V_battery − V_LED) / I_LED
 ```
 
-Example (replace with your own values): with a 9 V battery, an LED that drops about 2 V and a safe current of 20 mA,
-R = (9 − 2) / 0.02 = 350 Ω, so we choose the nearest standard value, **330 Ω**.
+Example (replace with your own values): with a 9 V battery, an LED that drops about 2 V and a safe current of 20 mA, R = (9 − 2) / 0.02 = 350 Ω, so we choose the nearest standard value, **330 Ω**.
 
 ## How it works
 1. Connect the battery clip and current flows: battery → resistor → LED → battery.
@@ -79,23 +71,13 @@ R = (9 − 2) / 0.02 = 350 Ω, so we choose the nearest standard value, **330 Ω
 
 A tabletop model that separates small, dry pieces of paper and plastic. A phone camera looks at a tray, an AI image model decides **Paper**, **Plastic** or **Empty**, and an Arduino turns a servo that tilts the tray toward the correct bin.
 
-<p align="center">
-  <img src="images/sorter-final-concept.png" alt="Final concept sketch of the sorter" width="560">
-</p>
-
 ## Why we built it
 Mixed waste is hard to recycle, and manual separation is slow. We wanted a simple, low-cost model that shows how a camera and a small AI model can do the first sorting step.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Phone camera<br/>Iriun Webcam] -->|video| B[Laptop<br/>Teachable Machine model<br/>in Chrome]
-    B -->|letter P or L<br/>USB serial, 9600 baud| C[Arduino Uno]
-    C -->|PWM on pin 9| D[SG90 servo]
-    D --> E[Tilting tray]
-    E --> F[Paper bin]
-    E --> G[Plastic bin]
+```
+Phone camera  →  Laptop (AI model)  →  Arduino Uno  →  Servo  →  Tilting tray  →  Paper bin / Plastic bin
 ```
 
 1. A piece is placed on the cardboard tray inside a hood that keeps the light steady.
@@ -126,12 +108,8 @@ flowchart LR
 
 The Arduino is powered from the laptop through the USB cable (5 V). No separate battery is needed.
 
-<p align="center">
-  <img src="images/sorter-block-diagram.png" alt="Block diagram of the sorter" width="700">
-</p>
-
 ## The AI model
-We trained an image model with **[Teachable Machine](https://teachablemachine.withgoogle.com/)** using three classes: **Paper**, **Plastic** and **Empty** (the empty tray, so nothing moves when there is no piece).
+We trained an image model with **Teachable Machine** (https://teachablemachine.withgoogle.com/) using three classes: **Paper**, **Plastic** and **Empty** (the empty tray, so nothing moves when there is no piece).
 
 Teachable Machine uses *transfer learning*:
 1. Training images are recorded with the phone camera in the final setup, using many different pieces, positions and angles.
@@ -142,94 +120,58 @@ Teachable Machine uses *transfer learning*:
 ## Mechanical design (CAD)
 We designed the model in **Onshape**: a hooded cardboard box with a flat tray that rocks about its centre line, a servo behind the tray, and two bins on the sides. The tray tilts about ±50° so pieces slide off.
 
-<p align="center">
-  <img src="images/sorter-assembly-views.png" alt="Isometric, front and top views of the assembly" width="640">
-</p>
-
-The part files are in [`cad/`](cad/) as STL files in millimetres (see [`cad/README.txt`](cad/README.txt) for sizes and positions).
-
 ## Software
-- **Arduino sketch:** [`code/arduino/sorter.ino`](code/arduino/sorter.ino)
-- **Web page that runs the model and talks to the Arduino:** [`code/web/sorter.html`](code/web/sorter.html)
-
 The Arduino sketch listens for one letter over serial:
 
 ```cpp
+#include <Servo.h>
+
+Servo sorter;
+
+const int SERVO_PIN = 9;
+const int CENTER_ANGLE  = 90;
+const int PAPER_ANGLE   = 40;    // tilts one way
+const int PLASTIC_ANGLE = 140;   // tilts the other way
+
+void setup() {
+  Serial.begin(9600);
+  sorter.attach(SERVO_PIN);
+  sorter.write(CENTER_ANGLE);
+}
+
 void loop() {
   if (Serial.available() > 0) {
     char command = Serial.read();
 
     if (command == 'P') {
-      tiltTo(PAPER_ANGLE);      // 40 degrees
+      tiltTo(PAPER_ANGLE);
     } else if (command == 'L') {
-      tiltTo(PLASTIC_ANGLE);    // 140 degrees
+      tiltTo(PLASTIC_ANGLE);
     }
+  }
+}
+
+void tiltTo(int angle) {
+  sorter.write(angle);
+  delay(1000);                         // time for the item to slide off
+  sorter.write(CENTER_ANGLE);
+  delay(500);
+  while (Serial.available() > 0) {     // throw away extra letters that arrived meanwhile
+    Serial.read();
   }
 }
 ```
 
+A web page (`sorter.html`) runs the Teachable Machine model in Chrome or Edge, reads the camera, and sends `P` or `L` to the Arduino over USB (Web Serial).
+
 ## How to run it
 1. **Wire** the servo as shown above and plug the Arduino into the laptop.
-2. In the **Arduino IDE**, choose *Board → Arduino Uno* and the correct port, open `code/arduino/sorter.ino` and upload it.
+2. In the **Arduino IDE**, choose *Board → Arduino Uno* and the correct port, then upload the sketch above.
 3. Install the **Iriun Webcam** app on the phone and the desktop app on the laptop (same Wi-Fi). In Chrome, set *Iriun Webcam* as the camera (`chrome://settings/content/camera`).
 4. Train your own model in Teachable Machine (classes `Paper`, `Plastic`, `Empty`) and export it: *Export Model → TensorFlow.js → Upload → copy the link*.
-5. Open `code/web/sorter.html` in a text editor and replace `PASTE_YOUR_MODEL_LINK_HERE/` with your link (keep the final `/`).
+5. Put your model link in `sorter.html` (keep the final `/`).
 6. Make sure the Arduino **Serial Monitor is closed**, then open `sorter.html` in **Chrome or Edge**.
 7. Click **Connect Arduino**, pick the Uno, then click **Start camera and AI**.
 8. Place a dry piece of paper or plastic on the tray.
 
 ## Results
-> **TODO:** write your test result, for example: "Tested with 20 pieces (10 paper, 10 plastic): **X out of 20** sorted correctly."
-
-## Limitations
-- Works on small, clean, dry pieces similar to the training images.
-- Needs the laptop and steady lighting; the phone and lights must not move after training.
-- Transparent or very thin plastic can be hard for the camera to recognise.
-- One piece at a time, with a short pause between pieces.
-
-## Future improvements
-- An automatic feeder so pieces arrive one by one.
-- A third bin for other waste.
-- More training images and more material classes.
-- Running the model on a small board so the laptop is not needed.
-
----
-
-# Videos
-
-> **TODO:** add your video links or files here.
-
-| Video | Link |
-|---|---|
-| AI Paper & Plastic Sorter – project explanation | [`videos/sorter-explanation.mp4`](videos/sorter-explanation.mp4) |
-| Electric Diya – project explanation (optional) | [`videos/diya-explanation.mp4`](videos/diya-explanation.mp4) |
-
----
-
-# Repository structure
-
-```
-.
-├── README.md
-├── images/                    # photos and diagrams used in this README
-├── code/
-│   ├── arduino/sorter.ino     # servo control sketch
-│   └── web/sorter.html        # runs the Teachable Machine model, talks to the Arduino
-├── cad/                       # STL parts of the sorter (millimetres) + README.txt
-└── videos/                    # project explanation videos
-```
-
----
-
-# Team
-
-| Name | Role |
-|---|---|
-| Himanshu Durge | Team lead, planning, mentor communication, final report |
-| Suhrud Bhave | Concept design and CAD |
-| Aditya Rahirkar | Materials, bill of materials, embodied energy and sustainability |
-| Indrayani Sawant | Model building, servo and electronics setup, testing |
-
-**Mentor:** Mrs. M. S. Patil
-
-Thank you to our mentor and our college lab for the Arduino and servo.
